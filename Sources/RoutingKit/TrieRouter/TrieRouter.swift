@@ -1,35 +1,6 @@
-import Algorithms
 import Logging
 
-#if canImport(FoundationEssentials)
-    import FoundationEssentials
-#else
-    import Foundation
-#endif
-
-/// Generic ``TrieRouter`` built using the "trie" tree algorithm.
-///
-/// Use ``register(_:at:)`` to register routes into the router. Use ``route(path:parameters:)`` to then fetch
-/// a matching route's output.
-///
-/// See https://en.wikipedia.org/wiki/Trie for more information.
 public final class TrieRouter<Output: Sendable>: Router, Sendable, CustomStringConvertible {
-    @usableFromInline typealias Node = TrieRouterNode<Output>
-
-    /// Available ``TrieRouter`` customization options.
-    ///
-    /// This is an `OptionSet`-style type so additional options can be added via
-    /// extensions without changing the public API surface.
-    public struct Configuration: Sendable {
-        public let isCaseInsensitive: Bool
-
-        public init(isCaseInsensitive: Bool = false) {
-            self.isCaseInsensitive = isCaseInsensitive
-        }
-
-        public static var caseInsensitive: Self { .init(isCaseInsensitive: true) }
-    }
-
     @usableFromInline
     let root: Node
 
@@ -40,43 +11,34 @@ public final class TrieRouter<Output: Sendable>: Router, Sendable, CustomStringC
         self.root = builder.root
         self.config = builder.config
     }
+}
 
-    /// Routes a path, returning the best-matching output and collecting any dynamic parameters.
-    ///
-    ///     var params = Parameters()
-    ///     router.route(path: ["users", "Vapor"], parameters: &params)
-    ///
-    /// - Parameters:
-    ///   - path: Raw path segments.
-    ///   - parameters: Will collect dynamic parameter values.
-    /// - Returns: Output of matching route, if found.
+extension TrieRouter {
+    @usableFromInline typealias Node = TrieRouterNode<Output>
+}
+
+extension TrieRouter {
     @inlinable
     public func route(path: [String], parameters: inout Parameters) -> Output? {
         route(path: path, from: path.startIndex, parameters: &parameters, root: self.root, isCaseInsensitive: self.config.isCaseInsensitive)
     }
+}
 
-    @usableFromInline
-    struct Alternative {
-        enum Kind {
-            case wildcard(String, Node.Wildcard)
-            case partial(Node.PartialMatch)
-        }
-
-        let node: Node
-        let index: Int
-        let kind: Kind
-        let parameterSnapshot: Parameters
-    }
-
+extension TrieRouter {
     @usableFromInline
     func route(
-        path: [String], from startIndex: Int, parameters: inout Parameters, root: Node, isCaseInsensitive: Bool
+        path: [String],
+        from startIndex: Int,
+        parameters: inout Parameters,
+        root: Node,
+        isCaseInsensitive: Bool
     ) -> Output? {
         var currentNode = root
         var currentCatchall: (Node, [String])?
         var alternatives: [Alternative] = []
 
-        search: for (index, slice) in path[startIndex...].indexed() {
+        search: for index in startIndex..<path.endIndex {
+            let slice = path[index]
             if let catchall = currentNode.catchall {
                 currentCatchall = (catchall, [String](path.dropFirst(index)))
             }
@@ -107,7 +69,8 @@ public final class TrieRouter<Output: Sendable>: Router, Sendable, CustomStringC
                 alternatives.append(
                     contentsOf: currentNode.partials?.map {
                         .init(node: $0.node, index: index, kind: .partial($0), parameterSnapshot: parameters)
-                    } ?? [])
+                    } ?? []
+                )
 
                 if let name = wildcard.parameter {
                     parameters.set(name, to: slice)
@@ -129,10 +92,7 @@ public final class TrieRouter<Output: Sendable>: Router, Sendable, CustomStringC
                 }
             }
 
-            if let (catchall, subpaths) = currentCatchall {
-                parameters.setCatchall(matched: subpaths)
-                return catchall.output
-            } else {
+            guard let (catchall, subpaths) = currentCatchall else {
                 return tryAlternatives(
                     path: path,
                     alternatives: alternatives,
@@ -141,6 +101,8 @@ public final class TrieRouter<Output: Sendable>: Router, Sendable, CustomStringC
                     parameters: &parameters
                 )
             }
+            parameters.setCatchall(matched: subpaths)
+            return catchall.output
         }
 
         if let output = currentNode.output {
@@ -190,6 +152,7 @@ public final class TrieRouter<Output: Sendable>: Router, Sendable, CustomStringC
                     parameters = altParameters
                     return output
                 }
+
             case .partial(let partial):
                 let slice = path[alternative.index]
                 if let captures = isMatchForPartial(partial: partial, path: slice, parameters: altParameters) {
@@ -219,11 +182,6 @@ public final class TrieRouter<Output: Sendable>: Router, Sendable, CustomStringC
         return nil
     }
 
-    // See `CustomStringConvertible.description`.
-    public var description: String {
-        self.root.description
-    }
-
     @usableFromInline
     func isMatchForPartial(partial: Node.PartialMatch, path: String, parameters: Parameters) -> [Substring: Substring]? {
         var result: [Substring: Substring] = [:]
@@ -234,7 +192,6 @@ public final class TrieRouter<Output: Sendable>: Router, Sendable, CustomStringC
 
         while componentIndex <= lastComponentIndex {
             if index >= path.endIndex {
-                // If we're at the end but there are more components, fail
                 if componentIndex < lastComponentIndex { return nil }
                 break
             }
@@ -245,7 +202,6 @@ public final class TrieRouter<Output: Sendable>: Router, Sendable, CustomStringC
                 let endIndex: String.Index
                 if componentIndex < lastComponentIndex {
                     let nextElement = partial.components[partial.components.index(after: componentIndex)]
-                    // greedy matching
                     guard let range = path.range(of: nextElement, backwardsIn: index..<path.endIndex) else { return nil }
                     endIndex = range.lowerBound
                 } else {
@@ -254,7 +210,6 @@ public final class TrieRouter<Output: Sendable>: Router, Sendable, CustomStringC
                 result[partial.parameters[result.count]] = path[index..<endIndex]
                 index = endIndex
             } else {
-                // Verify the literal matches at current position
                 let substring = path[index...].prefix(element.count)
                 guard substring == element else { return nil }
                 index = substring.endIndex
@@ -264,5 +219,11 @@ public final class TrieRouter<Output: Sendable>: Router, Sendable, CustomStringC
         }
 
         return result
+    }
+}
+
+extension TrieRouter {
+    public var description: String {
+        self.root.description
     }
 }

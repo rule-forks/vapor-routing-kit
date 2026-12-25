@@ -1,81 +1,67 @@
-<p align="center">
-<img src="https://design.vapor.codes/images/vapor-routingkit.svg" height="96" alt="RoutingKit">
-<br>
-<br>
-<a href="https://docs.vapor.codes/4.0/"><img src="https://design.vapor.codes/images/readthedocs.svg" alt="Documentation"></a>
-<a href="https://discord.gg/vapor"><img src="https://design.vapor.codes/images/discordchat.svg" alt="Team Chat"></a>
-<a href="LICENSE"><img src="https://design.vapor.codes/images/mitlicense.svg" alt="MIT License"></a>
-<a href="https://github.com/vapor/routing-kit/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/vapor/routing-kit/test.yml?event=push&style=plastic&logo=github&label=tests&logoColor=%23ccc" alt="Continuous Integration"></a>
-<a href="https://codecov.io/github/vapor/routing-kit"><img src="https://img.shields.io/codecov/c/github/vapor/routing-kit?style=plastic&logo=codecov&label=codecov" alt="Code Coverage></a>
-<a href="https://swift.org"><img src="https://design.vapor.codes/images/swift61up.svg" alt="Swift 6.1+"></a>
-</p>
+# vapor-routing-kit
 
-<br>
+Building this package gives a work under the AGPL 3.0 (`LICENSE`) or under rule.codes' commercial licence, sold at https://rule.codes.
 
-RoutingKit is a high-performance, trie-node router to route HTTP requests to the correct route handler. It allows for dynamic path parameters to make building web frameworks easy.
+A fork of `vapor/routing-kit`. Not affiliated with `vapor`.
 
-### Installation
+The API of Vapor's [RoutingKit](https://github.com/vapor/routing-kit) 5.0.0-beta.3, a beta, over rule.codes' [ietf-rfc-3986](https://github.com/rule-codes/ietf-rfc-3986) and the fork of [swift-log](https://github.com/rule-forks/apple-swift-log).
 
-Manually add the following to your `Package.swift` file:
+Code that is written against Vapor's library builds against this one when its manifest changes the lines below. The module is still `RoutingKit`, and Vapor's own tests pass against it, unchanged.
+
+| RoutingKit's name | What gives it here |
+|---|---|
+| Percent decoding in `Parameters` | `IETF.RFC.3986.percentDecodedText` of rule.codes' ietf-rfc-3986 |
+| `Logger` | the fork of swift-log, as `Logging` |
+| `indexed()` of swift-algorithms, used inside | nothing: swift-algorithms is taken out |
+| The tree of `TrieRouter`, `PathComponent`, `Parameters` and the router protocols | Vapor's code |
 
 ```swift
-dependencies: [
-    .package(url: "https://github.com/vapor/routing-kit.git", from: "5.0.0")
-],
-targets: [
-    .target(
-        name: "MyTarget",
-        dependencies: [
-            .product(name: "RoutingKit", package: "routing-kit"),
-        ]
-    ),
-]
+// Vapor's package
+.package(url: "https://github.com/vapor/routing-kit", from: "5.0.0-beta.3")
+.product(name: "RoutingKit", package: "routing-kit")
+
+// This fork
+.package(url: "https://github.com/rule-forks/vapor-routing-kit", branch: "main")
+.product(name: "RoutingKit", package: "vapor-routing-kit")
 ```
 
-### Usage
-
-To use RoutingKit, first import the module:
+On Apple platforms the manifest also declares at least version 27 for each platform it builds for, because this package does:
 
 ```swift
-import RoutingKit
+platforms: [.macOS("27.0"), .iOS("27.0")]
 ```
 
-Then, create a router builder instance:
+SwiftPM names a package by the last part of its URL, so the `package:` name changes in every product the manifest takes from it. `Logger` stands in the API, so a manifest that also takes `https://github.com/apple/swift-log` names [its fork](https://github.com/rule-forks/apple-swift-log) in its place, or sets a mirror for it, and SwiftPM fetches the fork:
 
-```swift
-let builder = TrieRouterBuilder(String.self)
-// or
-let builder = TrieRouterBuilder<Int>()
+```sh
+swift package config set-mirror --original https://github.com/apple/swift-log --mirror https://github.com/rule-forks/apple-swift-log
+swift package config set-mirror --original https://github.com/apple/swift-log.git --mirror https://github.com/rule-forks/apple-swift-log
 ```
 
-Next, register routes with associated handlers:
+Where another dependency still takes Vapor's RoutingKit, the root package sets the same two mirrors for it:
 
-```swift
-builder.register("handler1", at: ["users", ":id"])
-builder.register("handler2", at: ["posts", ":postId", "comments"])
+```sh
+swift package config set-mirror --original https://github.com/vapor/routing-kit --mirror https://github.com/rule-forks/vapor-routing-kit
+swift package config set-mirror --original https://github.com/vapor/routing-kit.git --mirror https://github.com/rule-forks/vapor-routing-kit
 ```
 
-Finally, build the router and use it to route incoming paths:
+Name the branch `main`: there are no version tags until rule.codes' packages have theirs. It takes Swift 6.4, and is checked on Linux and macOS at each push.
 
-```swift
-let router = builder.build()
-var params = Parameters()
-if let handler = router.route(["users", "123"], parameters: &params) {
-    print("Routed to handler: \(handler) with params: \(params)")
-}
-```
+No rule.codes package depends on this one.
 
-> [!NOTE]
-> To preserve both speed and safety, once you create a router using the `build()` method, it becomes immutable. Any further modifications require creating a new builder instance.
+## What is kept from vapor/routing-kit
 
-There's different types of path components you can use when registering routes:
-- Constant path components: e.g. `"users"`, `"posts"`
-- Parameter path components: e.g. `":id"`, `":postId"`
-- Wildcard path components: e.g. `"*"`
-- Partial parameter path components: e.g. `":{file-name}.{ext}"`
+Vapor's `vapor` shows `PathComponent` and `Parameters` in its API, and rule.codes has no tree that matches paths at run time: its routes are typed.
 
-All of these can be used simply by passing the appropriate strings to the `register` method.
+- `Sources/RoutingKit/TrieRouter`: the tree of routes and the order in which it tries them.
+- `Sources/RoutingKit/PathComponent.swift`: the parts of a route and how a text is read into them.
+- `Sources/RoutingKit/Parameters.swift`: the captured values, a dictionary of text.
+- `Sources/RoutingKit/Router.swift`: the protocol of a router.
+- `Sources/RoutingKit/RouterBuilder.swift`: the protocol of its builder.
+- `Sources/RoutingKit/Utilities/String+lastUTF8Range.swift`: the backwards search that partial parameters use.
 
-#### Custom Router
+`Tests/Same Input` gives this package and Vapor's the same routes and paths, made from a seed, and compares what comes out (`rule codes fork input`).
 
-You can also create your own custom router by conforming to the `Router` protocol. This allows you to define your own routing logic rather than using the built-in trie-based router.
+## License
+
+This package's own code is under AGPL 3.0 only, in `LICENSE`. rule.codes sells a commercial licence for it at https://rule.codes. The names, tests, documentation and the code marked above as Vapor's are Vapor's authors', under the MIT licence in `LICENSE-MIT`.

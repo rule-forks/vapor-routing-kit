@@ -1,53 +1,59 @@
-// swift-tools-version:6.2
+// swift-tools-version: 6.4
+
 import PackageDescription
 
 let package = Package(
-    name: "routing-kit",
+    name: "vapor-routing-kit",
     platforms: [
-        .macOS(.v15),
-        .iOS(.v18),
-        .tvOS(.v18),
-        .watchOS(.v11),
+        .macOS(.v27),
+        .iOS(.v27),
+        .tvOS(.v27),
+        .watchOS(.v27),
+        .visionOS(.v27),
     ],
     products: [
         .library(name: "RoutingKit", targets: ["RoutingKit"])
     ],
     dependencies: [
-        .package(url: "https://github.com/apple/swift-log.git", from: "1.6.4"),
-        .package(url: "https://github.com/apple/swift-algorithms.git", from: "1.2.1"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-3986", branch: "main"),
+        .package(url: "https://github.com/rule-forks/apple-swift-log", branch: "main"),
     ],
     targets: [
         .target(
             name: "RoutingKit",
             dependencies: [
-                .product(name: "Logging", package: "swift-log"),
-                .product(name: "Algorithms", package: "swift-algorithms"),
-            ],
-            swiftSettings: swiftSettings
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
+                .product(name: "Logging", package: "apple-swift-log"),
+            ]
         ),
         .testTarget(
             name: "RoutingKitTests",
-            dependencies: [
-                .target(name: "RoutingKit")
-            ],
-            swiftSettings: swiftSettings
+            dependencies: [.target(name: "RoutingKit")]
         ),
-    ]
+    ],
+    swiftLanguageModes: [.v6]
 )
 
-var swiftSettings: [SwiftSetting] {
-    [
-        .treatAllWarnings(as: .error),
-        .strictMemorySafety(),
-        .enableUpcomingFeature("ExistentialAny"),
-        .enableUpcomingFeature("InternalImportsByDefault"),
-        .enableUpcomingFeature("MemberImportVisibility"),
-        .enableUpcomingFeature("InferIsolatedConformances"),
-        .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
-        .enableUpcomingFeature("ImmutableWeakCaptures"),
-        .enableExperimentalFeature("SuppressedAssociatedTypesWithDefaults"),
-        .enableExperimentalFeature("LifetimeDependence"),
-        .enableExperimentalFeature("Lifetimes"),
-        .enableUpcomingFeature("LifetimeDependence"),
-    ]
+for target in package.targets where ![.system, .binary, .plugin, .macro, .test].contains(target.type) {
+    target.swiftSettings =
+        (target.swiftSettings ?? []) + [
+            .strictMemorySafety(),
+            .enableUpcomingFeature("ExistentialAny"),
+            .enableUpcomingFeature("InternalImportsByDefault"),
+            .enableUpcomingFeature("MemberImportVisibility"),
+            .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
+            .enableUpcomingFeature("InferIsolatedConformances"),
+            .enableExperimentalFeature("Lifetimes"),
+            .treatAllWarnings(as: .error),
+        ]
+}
+
+for target in package.targets where target.type == .test {
+    target.swiftSettings =
+        (target.swiftSettings ?? []) + [
+            .enableUpcomingFeature("ExistentialAny"),
+            .enableUpcomingFeature("MemberImportVisibility"),
+            .enableUpcomingFeature("InternalImportsByDefault"),
+            .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
+        ]
 }
