@@ -4,7 +4,7 @@ Building this package gives a work under the AGPL 3.0 (`LICENSE`) or under rule.
 
 A fork of `vapor/routing-kit`. Not affiliated with `vapor`.
 
-The API of Vapor's [RoutingKit](https://github.com/vapor/routing-kit) 5.0.0-beta.3, a beta, over rule.codes' [ietf-rfc-3986](https://github.com/rule-codes/ietf-rfc-3986) and the fork of [swift-log](https://github.com/rule-forks/apple-swift-log).
+The API of Vapor's [RoutingKit](https://github.com/vapor/routing-kit) 5.0.0-beta.3, a beta, over rule.codes' [ietf-rfc-3986](https://github.com/rule-codes/ietf-rfc-3986) and the fork of [swift-log](https://github.com/rule-forks/swift-log).
 
 Code that is written against Vapor's library builds against this one when its manifest changes the lines below. The module is still `RoutingKit`, and Vapor's own tests pass against it, unchanged.
 
@@ -31,11 +31,11 @@ On Apple platforms the manifest also declares at least version 27 for each platf
 platforms: [.macOS("27.0"), .iOS("27.0")]
 ```
 
-SwiftPM names a package by the last part of its URL, so the `package:` name changes in every product the manifest takes from it. `Logger` stands in the API, so a manifest that also takes `https://github.com/apple/swift-log` names [its fork](https://github.com/rule-forks/apple-swift-log) in its place, or sets a mirror for it, and SwiftPM fetches the fork:
+SwiftPM names a package by the last part of its URL, so the `package:` name changes in every product the manifest takes from it. `Logger` stands in the API, so a manifest that also takes `https://github.com/apple/swift-log` names [its fork](https://github.com/rule-forks/swift-log) in its place, or sets a mirror for it, and SwiftPM fetches the fork:
 
 ```sh
-swift package config set-mirror --original https://github.com/apple/swift-log --mirror https://github.com/rule-forks/apple-swift-log
-swift package config set-mirror --original https://github.com/apple/swift-log.git --mirror https://github.com/rule-forks/apple-swift-log
+swift package config set-mirror --original https://github.com/apple/swift-log --mirror https://github.com/rule-forks/swift-log
+swift package config set-mirror --original https://github.com/apple/swift-log.git --mirror https://github.com/rule-forks/swift-log
 ```
 
 Where another dependency still takes Vapor's RoutingKit, the root package sets the same two mirrors for it:

@@ -16,14 +16,14 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/ietf-rfc-3986", branch: "main"),
-        .package(url: "https://github.com/rule-forks/apple-swift-log", branch: "main"),
+        .package(url: "https://github.com/rule-forks/swift-log", branch: "main"),
     ],
     targets: [
         .target(
             name: "RoutingKit",
             dependencies: [
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
-                .product(name: "Logging", package: "apple-swift-log"),
+                .product(name: "Logging", package: "swift-log"),
             ]
         ),
         .testTarget(
