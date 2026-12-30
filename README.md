@@ -1,8 +1,8 @@
 # vapor-routing-kit
 
-Building this package gives a work under the AGPL 3.0 (`LICENSE`) or under rule.codes' commercial licence, sold at https://rule.codes.
+A fork of [vapor/routing-kit](https://github.com/vapor/routing-kit) 5.0.0-beta.3: its API over rule.codes' packages. Not affiliated with vapor.
 
-A fork of `vapor/routing-kit`. Not affiliated with `vapor`.
+The original is the work of vapor, under the MIT licence, and is available at the link above. Its code in this fork keeps that licence and its notice (`LICENSE-MIT`). rule.codes' own code is under the AGPL 3.0 only, so the package as a whole is under the AGPL 3.0 (`LICENSE`), or under the [commercial licence](https://rule.codes/licence), which is not on sale yet.
 
 The API of Vapor's [RoutingKit](https://github.com/vapor/routing-kit) 5.0.0-beta.3, a beta, over rule.codes' [ietf-rfc-3986](https://github.com/rule-codes/ietf-rfc-3986) and the fork of [swift-log](https://github.com/rule-forks/swift-log).
 
@@ -64,6 +64,11 @@ Vapor's `vapor` shows `PathComponent` and `Parameters` in its API, and rule.code
 
 `Tests/Same Input` gives this package and Vapor's the same routes and paths, made from a seed, and compares what comes out (`rule codes fork input`).
 
+## Notice
+
+The names, tests, documentation and the code marked above as Vapor's are Vapor's authors', under the MIT licence in `LICENSE-MIT`.
+
 ## License
 
-This package's own code is under AGPL 3.0 only, in `LICENSE`. rule.codes sells a commercial licence for it at https://rule.codes. The names, tests, documentation and the code marked above as Vapor's are Vapor's authors', under the MIT licence in `LICENSE-MIT`.
+- rule.codes' own code: the AGPL 3.0 only (`LICENSE`), or the [commercial licence](https://rule.codes/licence), which is not on sale yet.
+- The original's code: the MIT licence (`LICENSE-MIT`).
